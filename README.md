@@ -16,6 +16,9 @@ on the target.
 | `smoke/common.py` | Model (backbone + six-class head), configurations, determinism, environment check |
 | `smoke/data.py` | Loading of USTC_SmokeRS, IIITDMJ_Smoke and GOES-Smoke; training/validation/test sets |
 | `splits/iiitdmj_split.json` | IIITDMJ_Smoke split: test set, validation set and groups (an image, its fog version and other very similar images share a group) |
+| `splits/ustc_splits.csv` | USTC_SmokeRS split: training, validation or test set of each image, for seeds 42, 1 and 7 |
+| `splits/goes_groups.csv` | GOES-Smoke group of each image (a group is placed entirely in or outside the test set) and the HMS density of each smoke tile; the split itself is given by the folders of the release |
+| `splits/label_draws.csv` | Target labels of the three label draws (GOES-Smoke and IIITDMJ_Smoke fog-free): an image is in the budget-N label set if `n_min` <= N |
 | `scripts/prepare_goes.py` | Builds the GOES array from the public GOES-Smoke release |
 | `scripts/prepare_iiitdmj.py` | Builds the IIITDMJ image cache in split-file order |
 | `scripts/train_source.py` | Trains a backbone on USTC_SmokeRS and stores its IIITDMJ predictions |
