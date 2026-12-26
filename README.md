@@ -19,9 +19,12 @@ on the target.
 | `splits/ustc_splits.csv` | USTC_SmokeRS split: training, validation or test set of each image, for seeds 42, 1 and 7 |
 | `splits/goes_groups.csv` | GOES-Smoke group of each image (a group is placed entirely in or outside the test set) and the HMS density of each smoke tile; the split itself is given by the folders of the release |
 | `splits/label_draws.csv` | Target labels of the three label draws (GOES-Smoke and IIITDMJ_Smoke fog-free): an image is in the budget-N label set if `n_min` <= N |
+| `splits/matched_lrs.csv` | Learning rate selected in each run of the matched-label-budget check (Table 9) |
+| `scripts/render_goes_tile.py` | Renders a tile from the raw ABI Level-1b files, given a scan and a location, with the settings used for GOES-Smoke (not needed to use the dataset; packages in `requirements-render.txt`) |
 | `scripts/prepare_goes.py` | Builds the GOES array from the public GOES-Smoke release |
 | `scripts/prepare_iiitdmj.py` | Builds the IIITDMJ image cache in split-file order |
 | `scripts/train_source.py` | Trains a backbone on USTC_SmokeRS and stores its IIITDMJ predictions |
+| `scripts/input_normalization.py` | Inference-time normalizations compared in Table 3 (CLAHE, histogram matching, min-max, z-score, dark object subtraction and others), applied to the trained MBv3 models |
 | `scripts/adapt.py` | Threshold refit, linear probe, learning-rate selection, fine-tuning, LP-FT, target-trained model |
 | `scripts/select_target_lr.py` | Learning-rate selection for the target-trained model |
 | `tables/make_tables.py` | Tables 2, 4 and 5 and Fig. 2, from the run outputs |
@@ -52,7 +55,7 @@ example on a CPU), in which case results can differ slightly.
 
 Seeds are 42, 1 and 7; backbones `mbv3`, `r50`, `mobilevit`, `levit`, `vit`. Every script has `--help`.
 
-1. **Train on USTC_SmokeRS** (per backbone `{b}_baseline` and `{b}_in`; per seed):
+1. **Train on USTC_SmokeRS** (per backbone `{b}_baseline` and `{b}_in`, and `mbv3_coloraug` for the color-augmented model of Table 3; per seed):
    `python scripts/train_source.py --cfg mbv3_baseline --seed 42 --ustc <USTC dir> --iiitdmj-cache <iiitdmj_cache> --out runs/source/s42`
 2. **Adaptation with target labels** (per target, backbone and seed; IIITDMJ: `--dataset iiitdmj --data <iiitdmj_cache>`):
    - unadapted model, threshold refit and linear probe (N = 50–800, three label draws):
@@ -63,7 +66,9 @@ Seeds are 42, 1 and 7; backbones `mbv3`, `r50`, `mobilevit`, `levit`, `vit`. Eve
    `python scripts/adapt.py --stage target --dataset goes --data goes_smoke.npz --cfg mbv3_baseline --seed 42 --lr 1e-4 --out runs/target`;
    `python scripts/select_target_lr.py runs/target --dataset goes` prints the selected rate or the next rate to run.
    Then run seeds 1 and 7 on GOES, and seeds 42, 1 and 7 on IIITDMJ, at the rate selected on GOES.
-4. **Tables 2, 4 and 5 and Fig. 2**: `python tables/make_tables.py --runs runs --out tables_out`
+4. **Inference-time normalizations of Table 3** (MBv3, IIITDMJ; saves the model outputs):
+   `python scripts/input_normalization.py --ckpt-dir runs/source --iiitdmj <iiitdmj_cache> --ustc <USTC dir> --out runs/input_normalization`
+5. **Tables 2, 4 and 5 and Fig. 2**: `python tables/make_tables.py --runs runs --out tables_out`
 
 ## Notes
 

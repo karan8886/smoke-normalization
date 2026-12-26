@@ -4,7 +4,8 @@ Recipe: AdamW (weight decay 1e-4) with learning rate 1e-3 for the classification
 Normalization and 1e-4 for the backbone; cosine annealing over 100 epochs (eta_min 1e-6); batch size 16; at most 100
 epochs with early stopping (patience 15) on USTC validation accuracy; the best epoch is kept.
 Training augmentation is geometric only: RandomResizedCrop (scale 0.8-1.0), RandomRotation(20), shear 15, horizontal and
-vertical flips.
+vertical flips. The mbv3_coloraug configuration adds ColorJitter (brightness 0.8, contrast 0.6, saturation 0.3,
+hue 0.05) and a random gamma in [0.5, 2] with probability 0.5 (Table 3).
 Evaluation: Resize((s, s)). The IIITDMJ logits are saved; tables/make_tables.py labels an image smoke when s(x) > 0.
 
 Outputs in --out: source_{cfg}_s{seed}.pt (weights), source_{cfg}_s{seed}.json (record, written last),
@@ -31,6 +32,17 @@ sys.path.insert(0, str(REPO))
 from smoke.common import (CONFIGS, IMNET_MEAN, IMNET_STD, SmokeNet, check_platform, file_sha, save_npz,  # noqa: E402
                           set_determinism, state_sha, write_json)
 from smoke.data import decode, load_iiitdmj_cache, load_iiitdmj_split, load_ustc, ustc_split  # noqa: E402
+
+
+class RandomGamma:
+    def __init__(self, gamma_range=(0.5, 2.0)):
+        self.gamma_range = gamma_range
+
+    def __call__(self, img):
+        gamma = random.uniform(*self.gamma_range)
+        arr = np.array(img).astype(np.float32) / 255.0
+        arr = np.clip(np.power(arr, 1.0 / gamma), 0, 1)
+        return Image.fromarray((arr * 255).astype(np.uint8))
 
 
 class TrainSet(Dataset):
@@ -82,8 +94,10 @@ def main():
     init_sha = state_sha(model.state_dict())
     res = model.size
     norm = [T.Normalize(IMNET_MEAN, IMNET_STD)] if model.norm == "imagenet" else []
+    color = [T.ColorJitter(brightness=0.8, contrast=0.6, saturation=0.3, hue=0.05),
+             T.RandomApply([RandomGamma((0.5, 2.0))], p=0.5)] if a.cfg == "mbv3_coloraug" else []
     tr_tf = T.Compose([T.RandomResizedCrop(res, scale=(0.8, 1.0)), T.RandomRotation(20), T.RandomAffine(degrees=0, shear=15),
-                       T.RandomHorizontalFlip(), T.RandomVerticalFlip(), T.ToTensor(), *norm])
+                       T.RandomHorizontalFlip(), T.RandomVerticalFlip(), *color, T.ToTensor(), *norm])
     resize = T.Resize((res, res))
     ev = {k: np.stack([np.asarray(resize(Image.fromarray(arr[i]))) for i in ix[k]]) for k in ("val", "test")}
     tl = DataLoader(TrainSet(arr, ix["train"], ys["train"], tr_tf), batch_size=16, shuffle=True, num_workers=2,

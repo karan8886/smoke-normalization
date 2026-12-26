@@ -20,6 +20,7 @@ USTC_CLASSES = ["cloud", "dust", "haze", "land", "seaside", "smoke"]
 # configuration -> (timm model name, input size, input normalization)
 CONFIGS = {
     "mbv3_baseline": ("mobilenetv3_small_050", 224, "imagenet"),
+    "mbv3_coloraug": ("mobilenetv3_small_050", 224, "imagenet"),
     "mbv3_in": ("mobilenetv3_small_050", 224, "in"),
     "r50_baseline": ("resnet50", 224, "imagenet"),
     "r50_in": ("resnet50", 224, "in"),
